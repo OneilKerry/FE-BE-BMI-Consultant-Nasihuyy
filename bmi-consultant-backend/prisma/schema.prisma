@@ -1,0 +1,81 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum BmiSource {
+  MANUAL
+  SMART_SCALE
+  IMPORT
+}
+
+model User {
+  id         Int         @id @default(autoincrement())
+  email      String      @unique
+  password   String
+  profile    Profile?
+  bmiRecords BmiRecord[]
+}
+
+model Profile {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @unique
+  fullName  String
+  gender    Gender
+  birthDate DateTime
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model BmiCategory {
+  id     Int    @id @default(autoincrement())
+  label  String
+  minBmi Float
+  maxBmi Float
+
+  records        BmiRecord[]
+  Recommendation Recommendation[]
+}
+
+model Recommendation {
+  id         Int      @id @default(autoincrement())
+  categoryId Int
+  title      String
+  content    String
+  language   String
+  createdAt  DateTime @default(now())
+
+  category BmiCategory @relation(fields: [categoryId], references: [id])
+  records  BmiRecord[]
+}
+
+model BmiRecord {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  weightKg   Float
+  heightCm   Int
+  bmiValue   Float
+  recordedAt DateTime @default(now())
+
+  categoryId       Int
+  recommendationId Int?
+
+  user           User            @relation(fields: [userId], references: [id])
+  category       BmiCategory     @relation(fields: [categoryId], references: [id])
+  recommendation Recommendation? @relation(fields: [recommendationId], references: [id])
+}
